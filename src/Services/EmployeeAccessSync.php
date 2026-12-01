@@ -218,7 +218,11 @@ class EmployeeAccessSync
         }
     }
 
-    /** user_companies / user_cost_centres: add missing ids; soft-delete a hand-given id only when it is in scope and unwanted */
+    /**
+     * user_companies / user_cost_centres: add missing ids; remove a hand-given id only when it is in scope and unwanted. Cost centre rows are
+     * soft-deleted. Company rows are really deleted: the apps read user_companies without looking at deleted_at, so a marked row would
+     * keep giving the access.
+     */
     private function syncIdSet(int $userId, string $table, string $column, array $wanted, string $label, ?array $scope, array &$changes): void
     {
         $want = array_values(array_unique(array_map('intval', array_filter($wanted, fn ($v) => $v !== null && $v !== ''))));
@@ -236,7 +240,8 @@ class EmployeeAccessSync
         $add = array_values(array_diff($want, $rows->keys()->map(fn ($k) => (int) $k)->all()));
 
         if ($remove->isNotEmpty()) {
-            DB::table($table)->whereIn('id', $remove->all())->update(['deleted_at' => now()]);
+            $rowsToRemove = DB::table($table)->whereIn('id', $remove->all());
+            $label === 'companies' ? $rowsToRemove->delete() : $rowsToRemove->update(['deleted_at' => now()]);
         }
         foreach ($add as $id) {
             DB::table($table)->insert(['user_id' => $userId, $column => $id, 'created_at' => now(), 'updated_at' => now()]);

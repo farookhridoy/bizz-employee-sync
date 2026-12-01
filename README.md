@@ -46,7 +46,7 @@ Upserts basic info, user, link, priorities, companies and cost centres in one tr
 
 Config (`employee-sync.php`, publish with `--tag=employee-sync-config`) holds the table names and the `observers` flag reserved for the next step.
 
-Optional `companies` and `cost_centres` keys: complete wanted id sets for `user_companies` / `user_cost_centres` (diffed). `user.cost_centre_id` sets the user's own cost centre.
+Optional `companies` and `cost_centres` keys: complete wanted id sets for `user_companies` / `user_cost_centres` (diffed). `user.cost_centre_id` sets the user's own cost centre. An unwanted company is deleted from `user_companies` (the apps ignore `deleted_at` there); an unwanted cost centre is soft-deleted. Rows given by finance access rules (`access_source = 'rule'`) are never removed.
 
 Optional `user_id` key: sync that existing user (the caller already saved it) instead of looking one up.
 
