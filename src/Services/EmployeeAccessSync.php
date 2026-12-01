@@ -218,7 +218,7 @@ class EmployeeAccessSync
         }
     }
 
-    /** user_companies / user_cost_centres: add missing ids; soft-delete an id only when it is in scope and unwanted */
+    /** user_companies / user_cost_centres: add missing ids; soft-delete a hand-given id only when it is in scope and unwanted */
     private function syncIdSet(int $userId, string $table, string $column, array $wanted, string $label, ?array $scope, array &$changes): void
     {
         $want = array_values(array_unique(array_map('intval', array_filter($wanted, fn ($v) => $v !== null && $v !== ''))));
@@ -229,7 +229,8 @@ class EmployeeAccessSync
         $remove = collect();
         foreach ($rows as $id => $group) {
             if (! in_array((int) $id, $want, true) && ($scopeSet === null || isset($scopeSet[(int) $id]))) {
-                $remove = $remove->merge($group->pluck('id'));
+                // rows given by finance access rules (access_source = 'rule') belong to the rules, not to this form
+                $remove = $remove->merge($group->reject(fn ($row) => ($row->access_source ?? null) === 'rule')->pluck('id'));
             }
         }
         $add = array_values(array_diff($want, $rows->keys()->map(fn ($k) => (int) $k)->all()));
